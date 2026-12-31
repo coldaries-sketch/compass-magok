@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>조수의 나침반</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline'">
+<style>
+p{word-break:keep-all}
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 30%,#3a3128,#15120f 75%);color:#f3ead6;font:17px/1.6 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;text-align:center}
+main{max-width:460px;margin:auto;padding:22px 18px 40px}h1{font:400 27px/1.3 "Nanum Myeongjo","AppleMyungjo","Noto Serif KR",serif;margin:0 0 4px}p{margin:8px 0}.s{color:#cdbf9f;font-size:15px}
+nav{display:flex;gap:8px;justify-content:center;margin:16px 0}button{font:600 17px/1.2 inherit;font-family:inherit;color:inherit;background:none;border:1px solid #8d7a5c;border-radius:4px;min-height:48px;padding:8px 16px}nav button{width:52px;padding:0}nav button[aria-pressed=true]{background:#c92a1a;border-color:#c92a1a;color:#fff}nav button.ok::after{content:"✓";display:block;font-size:12px}
+.go{background:#c92a1a;border-color:#c92a1a;color:#fff;width:100%;margin-top:14px}:focus-visible{outline:3px solid #f0c774;outline-offset:2px}
+svg{display:block;width:min(78vw,300px);margin:10px auto}#nd{transition:transform .35s;transform-origin:150px 150px}@media(prefers-reduced-motion:reduce){#nd{transition:none}}
+#d{font:400 42px/1.2 "Nanum Myeongjo","AppleMyungjo","Noto Serif KR",serif;margin:6px 0 0}#code{background:#efe4c8;color:#2b241c;padding:20px 14px;margin:18px 0}#code b{display:block;font:700 58px/1.15 Georgia,serif;letter-spacing:.14em;margin-left:.14em;color:#b8281a}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>조수의 나침반</h1><p class="s" id="t"></p>
+<nav id="nav" aria-label="몇 번째 장소"></nav>
+<div id="off"><p>지도에 적힌 장소 번호를 고르고 나침반을 펴세요. 폰이 위치를 써도 되는지 물으면 허용해 주세요.</p><button class="go" id="on">나침반 펴기</button></div>
+<div id="run" hidden>
+<svg viewBox="0 0 300 300" role="img" aria-label="장소가 있는 쪽을 가리키는 나침반"><circle cx="150" cy="150" r="142" fill="#6d5530"/><circle cx="150" cy="150" r="132" fill="#a5834a"/><circle cx="150" cy="150" r="122" fill="#efe4c8"/><g id="tk" stroke="#2b241c"></g><g id="rs" font-size="21" text-anchor="middle" fill="#2b241c" font-weight="700" style="transform-origin:150px 150px"><text x="150" y="59" fill="#b8281a">북</text><text x="246" y="158">동</text><text x="150" y="256">남</text><text x="54" y="158">서</text></g><g id="nd"><path d="M150 66l15 84h-30z" fill="#b8281a"/><path d="M150 234l15-84h-30z" fill="#2b241c"/></g><circle cx="150" cy="150" r="9" fill="#a5834a" stroke="#2b241c" stroke-width="2"/></svg>
+<p id="d" aria-live="polite">위치를 찾는 중</p><p id="m" class="s"></p><button id="hd" hidden>폰을 돌리면 바늘도 돌게 하기</button></div>
+<div id="code" hidden role="status"><span>도착했습니다</span><b id="n"></b><span>이 번호를 탐정에게 불러 주세요.</span></div>
+<p class="s" id="er" role="alert"></p>
+<p class="s">위치는 이 폰 안에서만 봅니다. 어디에도 보내거나 남기지 않습니다.</p>
+</main><script>
+const D={"t": "물이 빠진 밤", "key": "magok-water-1", "p": [[37.5668, 126.8283, 130], [37.5659, 126.8313, 100], [37.5668, 126.8317, 90], [37.5688, 126.8328, 110], [37.5714, 126.8349, 110]]};
+const $=i=>document.getElementById(i),LS='compass-'+D.key;let got=[];try{got=JSON.parse(localStorage.getItem(LS))||[]}catch(e){}
+let at=Math.max(0,D.p.findIndex((_,i)=>!got.includes(i))),pos=null,head=null,hit=0,wid=null,ac=null;
+// 게임의 engine.js에 있는 gpNo와 같은 셈이다
+const no=k=>{let h=7;for(const c of k+'|곳|'+D.key)h=(h*31+c.charCodeAt(0))%99991;return String(1000+h%9000)};
+$('t').textContent=D.t;$('tk').innerHTML=Array.from({length:36},(_,i)=>`<path d="M150 31V${i%9?38:44}" stroke-width="${i%9?1:3}" transform="rotate(${i*10} 150 150)"/>`).join('');
+const R=Math.PI/180,dist=(a,b)=>{const x=(b[1]-a[1])*R*Math.cos((a[0]+b[0])/2*R),y=(b[0]-a[0])*R;return[Math.hypot(x,y)*6371000,(Math.atan2(x,y)/R+360)%360]};
+const W=['북쪽','북동쪽','동쪽','남동쪽','남쪽','남서쪽','서쪽','북서쪽'];
+function nav(){$('nav').innerHTML=D.p.map((_,i)=>`<button data-i="${i}" aria-pressed="${i===at}" aria-label="${i+1}번 장소${got.includes(i)?', 도착함':''}" class="${got.includes(i)?'ok':''}">${i+1}</button>`).join('')}
+let ang=0;function turn(a){const t=((a-ang)%360+540)%360-180;ang+=t;$('nd').style.transform=`rotate(${ang}deg)`}
+function show(){const ok=got.includes(at);$('code').hidden=!ok;if(ok)$('n').textContent=no(at);
+ if(!pos)return;const[m,b]=dist(pos.c,D.p[at]);turn(b-(head||0));$('rs').style.transform=`rotate(${-(head||0)}deg)`;
+ $('d').textContent=m<1000?Math.round(m/10)*10+'m':(m/1000).toFixed(1)+'km';
+ $('m').textContent=(ok?'':W[Math.round(b/45)%8]+'으로 가세요. ')+(pos.a>80?'위치가 아직 흐립니다. 하늘이 보이는 곳에서 잠시 기다리세요.':'오차 '+Math.round(pos.a)+'m쯤');
+}
+function ding(){try{navigator.vibrate?.([120,80,240]);const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+1.4);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+1.4)}catch(e){}}
+function fix(p){$('er').textContent='';pos={c:[p.coords.latitude,p.coords.longitude],a:p.coords.accuracy};const m=dist(pos.c,D.p[at])[0];
+ // 넉넉하게 본다. 장소마다 정한 거리에 GPS 오차(60m까지)를 더한다
+ if(pos.a<=200&&m<=D.p[at][2]+Math.min(pos.a,60)){if(++hit>1&&!got.includes(at)){got.push(at);try{localStorage.setItem(LS,JSON.stringify(got))}catch(e){}ding();nav();show();$('code').scrollIntoView({block:'center'});return}}else hit=0;show()}
+function bad(e){$('er').textContent=e.code===1?'폰이 위치를 막고 있습니다. 브라우저 설정에서 이 페이지의 위치를 허용한 뒤 새로 여세요.':'위치가 잡히지 않습니다. 하늘이 보이는 곳으로 조금 나가 보세요.'}
+const ori=e=>{const h=e.webkitCompassHeading??(e.absolute&&e.alpha!=null?360-e.alpha:null);if(h==null)return;const a=screen.orientation?.angle||0;head=(h+a)%360;show()};
+$('on').onclick=()=>{if(!navigator.geolocation){$('er').textContent='이 브라우저는 위치를 쓸 수 없습니다. 크롬이나 사파리로 여세요.';return}
+ try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}$('off').hidden=true;$('run').hidden=false;
+ wid=navigator.geolocation.watchPosition(fix,bad,{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
+ if(window.DeviceOrientationEvent?.requestPermission)$('hd').hidden=false;else{addEventListener('deviceorientationabsolute',ori);addEventListener('deviceorientation',ori)}
+ navigator.wakeLock?.request('screen').catch(()=>{})};
+$('hd').onclick=()=>DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted'){addEventListener('deviceorientation',ori);$('hd').hidden=true}}).catch(()=>{});
+$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;at=+b.dataset.i;hit=0;nav();show()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wid!==null)navigator.wakeLock?.request('screen').catch(()=>{})});
+nav();show();
+</script></body></html>
